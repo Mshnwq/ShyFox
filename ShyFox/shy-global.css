@@ -11,6 +11,10 @@ Area where website is displayed
 
 /* set background color */
 #appcontent .browserStack, #browser, .browserContainer {background: var(--bg-col)}
+/* Firefox's own content-area.css paints #browser with --toolbar-background-color
+ * (lighter) and wins over a plain userChrome rule, so the frame didn't match the
+ * sidebar. */
+#browser {background-color: var(--bg-col) !important;}
 
 #browser #tabbrowser-tabbox {
   /* shift website content relative to panels */
@@ -24,7 +28,9 @@ Area where website is displayed
 }
 
 /* completely remove the browser interface in fullscreen videos and popups like login with Google or in a floating Bitwarden window */
-#main-window:is(:not([chromehidden=""]), [inDOMFullscreen="true"]){
+/* "No chrome hidden" is :not([chromehidden]:not([chromehidden=""])): Firefox >= 156
+ * leaves the attribute out for a normal window instead of setting it to "". */
+#main-window:is(:not(:not([chromehidden]:not([chromehidden=""]))), [inDOMFullscreen="true"]){
   #navigator-toolbox {display: none !important;}
   --margin: 0px !important;
 }
@@ -34,7 +40,7 @@ Area where website is displayed
 #browser {z-index: 1 !important;}
 
 /* if it not fullscreen video or floating window */
-#main-window:not([inDOMFullscreen="true"])[chromehidden=""]{
+#main-window:not([inDOMFullscreen="true"]):not([chromehidden]:not([chromehidden=""])){
     
   /* if navbar is not hidden in f11 fullscreen or not only navbar is visible in f11 or window is not maximized in clean mode */
   &:not(
@@ -300,41 +306,40 @@ Apply theme colors to context menus and menubar
 
 */
 
-/* in page context menu */
-#contentAreaContextMenu[showservicesmenu="true"],
-#contentAreaContextMenu[showservicesmenu="true"] menupopup
-{
-  --panel-background: var(--bg-col)!important;
-  --panel-border-color: var(--tb-col) !important;
-  
-  --toolbar-field-focus-background-color: var(--bt-col) !important;
-  --panel-color: var(--bt-col) !important;  
-  
-  menu:where([_moz-menuactive="true"]:not([disabled="true"])), menuitem:where([_moz-menuactive="true"]:not([disabled="true"])) {
-    background-color: var(--panel-item-hover-bgcolor) !important;
-    color: var(--bt-col) !important;
-  }
+/* Firefox 162 (toolkit popup.css) gives every non-arrow menupopup
+ * --panel-background-color: Menu and --panel-text-color: MenuText (GTK system
+ * colours), no longer reads --panel-background / --panel-color /
+ * --panel-item-hover-bgcolor, and applies the theme's popup colour-scheme only
+ * to <panel>. The old rules here set those dead variables, and the page menu
+ * was gated on [showservicesmenu="true"] (macOS only), so menus were unthemed.
+ * Capture the theme's colours on :root (where the theme sets them inline) and
+ * push them back onto every menu: page context menu, toolbar/tab/bookmark
+ * menus, submenus. Page <select> dropdowns keep the page's colours.
+ * Theme keys: popup -> --panel-background-color, popup_text -> --panel-text-color,
+ * popup_highlight(_text) -> --urlbarview-*-selected. */
+:root {
+  --menu-theme-bg: var(--panel-background-color, var(--bg-col));
+  --menu-theme-fg: var(--panel-text-color, var(--bt-col));
+  --menu-theme-hover-bg: var(--urlbarview-background-color-selected,
+    color-mix(in srgb, var(--menu-theme-fg) 15%, transparent));
+  --menu-theme-hover-fg: var(--urlbarview-text-color-selected, var(--menu-theme-fg));
 }
 
-/* toolbar menu */
-#toolbar-menubar menupopup,
-#toolbar-context-menu, #toolbar-context-menu menupopup,
-#unified-extensions-context-menu, #unified-extensions-context-menu menupopup,
-#placesContext, #placesContext menupopup,
-#downloadsContextMenu, #downloadsContextMenu menupopup,
-#sidebarMenu-popup, #PopupSearchAutoComplete,
-:is(#back-button, #forward-button) menupopup,
-#permission-popup-menulist menupopup
-{
-  --panel-background: var(--pp-col)!important;  
-  --panel-border-color: var(--tb-col) !important;
-  
-  --toolbar-field-focus-background-color: var(--bt-col) !important;
-  --panel-color: var(--bt-col) !important;  
-  
-  menu:where([_moz-menuactive="true"]:not([disabled="true"])), menuitem:where([_moz-menuactive="true"]:not([disabled="true"])) {
-    background-color: var(--panel-item-hover-bgcolor) !important;
-    color: var(--bt-col) !important;
+:root[lwt-popup="dark"] menupopup:not(#ContentSelectDropdown menupopup, #ContentSelectDropdown) {
+  color-scheme: dark !important;
+}
+:root[lwt-popup="light"] menupopup:not(#ContentSelectDropdown menupopup, #ContentSelectDropdown) {
+  color-scheme: light !important;
+}
+
+menupopup:not([type="arrow"]):not(#ContentSelectDropdown menupopup, #ContentSelectDropdown) {
+  --panel-background-color: var(--menu-theme-bg) !important;
+  --panel-text-color: var(--menu-theme-fg) !important;
+  --panel-border-color: color-mix(in srgb, var(--menu-theme-fg) 20%, transparent) !important;
+
+  & > :is(menu, menuitem)[_moz-menuactive]:not([disabled]) {
+    background-color: var(--menu-theme-hover-bg) !important;
+    color: var(--menu-theme-hover-fg) !important;
   }
 }
 

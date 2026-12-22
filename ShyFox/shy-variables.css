@@ -83,9 +83,12 @@ Reserved values and all sorts of dynamic variables. You should not touch them.
   
   /* pick browser colors */                                           /* used for:          */ 
   --bg-col: var(--lwt-accent-color, var(--ActiveCaption, tomato));    /* darker background  */       /* tomato is the fallback color */
-  --tb-col: var(--toolbar-bgcolor, tomato);                           /* lighter background */       /* meaning something went wrong */
+  /* Firefox 162 renamed --toolbar-bgcolor to --toolbar-background-color and
+   * --arrowpanel-background to --panel-background-color; old names kept as
+   * fallbacks for older versions. */
+  --tb-col: var(--toolbar-background-color, var(--toolbar-bgcolor, tomato)); /* lighter background */
   --bt-col: var(--toolbarbutton-icon-fill);                           /* text or icons      */
-  --pp-col: var(--arrowpanel-background);                             /* popup color        */
+  --pp-col: var(--panel-background-color, var(--arrowpanel-background)); /* popup color   */
   
   /* dynamic opacity */
   --dyn-opct: 1;
@@ -93,6 +96,9 @@ Reserved values and all sorts of dynamic variables. You should not touch them.
   
   /* shared shortcuts for commonly used parameters */
   --outline: 1px solid var(--arrowpanel-background);      /* outline around almost anything              */
+  /* --outline still reads the dropped --arrowpanel-background, so on Firefox 162 it is
+   * invalid and borders using it draw nothing. Kept on purpose: pointing it at
+   * --panel-background-color would add new 1px borders around the page and bars. */
   --shadow: 2px solid var(--shadow-col);                  /* translucent outline that imitates a shadow  */
   --transition: all var(--trans-dur) ease-out;            /* animation for smooth transitions            */
   
